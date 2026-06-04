@@ -732,9 +732,6 @@
           <label>用户名
             <input id="registerUsername" autocomplete="username" placeholder="3 到 40 位">
           </label>
-          <label>昵称
-            <input id="registerDisplayName" placeholder="用于右上角显示">
-          </label>
           <label>密码
             <input id="registerPassword" type="password" autocomplete="new-password" placeholder="至少 6 位">
           </label>
@@ -1028,8 +1025,7 @@
         method: "POST",
         body: JSON.stringify({
           username: $("registerUsername").value,
-          password: $("registerPassword").value,
-          displayName: $("registerDisplayName").value
+          password: $("registerPassword").value
         })
       });
       state.authToken = user.accessToken;

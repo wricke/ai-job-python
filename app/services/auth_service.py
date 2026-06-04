@@ -22,7 +22,7 @@ class AuthService:
         user = UserAccount(
             username=username,
             password_hash=hash_password(request.password),
-            display_name=(request.display_name or "").strip() or None,
+            display_name=username,
             created_at=timestamp,
             updated_at=timestamp,
         )
