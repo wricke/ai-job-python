@@ -152,6 +152,26 @@
       padding: 8px 10px;
     }
 
+    input[aria-invalid="true"],
+    select[aria-invalid="true"],
+    textarea[aria-invalid="true"] {
+      border-color: var(--bad);
+      box-shadow: 0 0 0 3px rgba(180, 35, 24, .10);
+    }
+
+    .field-error {
+      min-height: 16px;
+      color: var(--bad);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      display: none;
+    }
+
+    .field-error.show {
+      display: block;
+    }
+
     input[type="file"] {
       padding: 7px 10px;
     }
@@ -720,20 +740,24 @@
         <div id="loginBox" class="auth-box">
           <h3 class="auth-title">登录</h3>
           <label>用户名
-            <input id="loginUsername" autocomplete="username" placeholder="请输入用户名">
+            <input id="loginUsername" autocomplete="username" placeholder="请输入用户名" required minlength="3" maxlength="40" aria-describedby="loginUsernameError">
+            <span id="loginUsernameError" class="field-error" aria-live="polite"></span>
           </label>
           <label>密码
-            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="请输入密码">
+            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="请输入密码" required minlength="6" maxlength="120" aria-describedby="loginPasswordError">
+            <span id="loginPasswordError" class="field-error" aria-live="polite"></span>
           </label>
           <button id="loginBtn" class="primary" type="button">登录</button>
         </div>
         <div id="registerBox" class="auth-box hidden">
           <h3 class="auth-title">注册</h3>
           <label>用户名
-            <input id="registerUsername" autocomplete="username" placeholder="3 到 40 位">
+            <input id="registerUsername" autocomplete="username" placeholder="3 到 40 位" required minlength="3" maxlength="40" aria-describedby="registerUsernameError">
+            <span id="registerUsernameError" class="field-error" aria-live="polite"></span>
           </label>
           <label>密码
-            <input id="registerPassword" type="password" autocomplete="new-password" placeholder="至少 6 位">
+            <input id="registerPassword" type="password" autocomplete="new-password" placeholder="至少 6 位" required minlength="6" maxlength="120" aria-describedby="registerPasswordError">
+            <span id="registerPasswordError" class="field-error" aria-live="polite"></span>
           </label>
           <button id="registerBtn" class="blue" type="button">注册并登录</button>
         </div>
@@ -854,7 +878,7 @@
     </div>
   </main>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
     const $ = (id) => document.getElementById(id);
@@ -876,6 +900,37 @@
       pollTimer: null
     };
 
+    function normalizeValidationMessage(details) {
+      const first = details[0] || {};
+      const loc = Array.isArray(first.loc) ? first.loc[first.loc.length - 1] : "";
+      if (loc === "username") {
+        return "用户名需为 3 到 40 位，只能包含字母、数字、下划线、@、. 或 -";
+      }
+      if (loc === "password") {
+        return "密码需为 6 到 120 位";
+      }
+      return first.msg || "请求参数有误，请检查后重试";
+    }
+
+    function normalizeApiMessage(message) {
+      if (Array.isArray(message)) {
+        return normalizeValidationMessage(message);
+      }
+      if (message && typeof message === "object") {
+        return message.msg ? normalizeApiMessage(message.msg) : "请求参数有误，请检查后重试";
+      }
+      const text = String(message || "").trim();
+      const messages = {
+        "bad username or password": "用户名或密码错误",
+        "username already exists": "用户名已存在",
+        "invalid username": "用户名格式不正确",
+        "Not authenticated": "请先登录",
+        "Unauthorized": "请先登录",
+        "Internal Server Error": "服务暂时不可用，请稍后重试"
+      };
+      return messages[text] || text || "操作失败，请稍后重试";
+    }
+
     async function api(path, options = {}) {
       const { headers: customHeaders, ...rest } = options;
       const isForm = rest.body instanceof FormData;
@@ -888,11 +943,17 @@
       const response = await fetch(path, { ...rest, headers });
       if (!response.ok) {
         let message = response.statusText;
+        let rawBody = "";
         try {
-          const body = await response.json();
-          message = body.message || body.detail || message;
+          rawBody = await response.text();
         } catch (_) {
-          message = await response.text();
+          rawBody = "";
+        }
+        try {
+          const body = rawBody ? JSON.parse(rawBody) : {};
+          message = normalizeApiMessage(body.message || body.detail || message);
+        } catch (_) {
+          message = normalizeApiMessage(rawBody || message);
         }
         if (response.status === 401) {
           showAuth();
@@ -907,10 +968,72 @@
 
     function showToast(message) {
       const toast = $("toast");
-      toast.textContent = message;
+      toast.textContent = normalizeApiMessage(message);
       toast.classList.add("show");
       window.clearTimeout(showToast.timer);
       showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    function setFieldError(inputId, message) {
+      const input = $(inputId);
+      const error = $(`${inputId}Error`);
+      if (!input) return;
+      if (message) {
+        input.setAttribute("aria-invalid", "true");
+      } else {
+        input.removeAttribute("aria-invalid");
+      }
+      if (error) {
+        error.textContent = message || "";
+        error.classList.toggle("show", Boolean(message));
+      }
+    }
+
+    function clearAuthErrors(mode) {
+      const ids = mode === "register"
+        ? ["registerUsername", "registerPassword"]
+        : ["loginUsername", "loginPassword"];
+      ids.forEach((id) => setFieldError(id, ""));
+    }
+
+    function authValues(mode) {
+      const isRegister = mode === "register";
+      const usernameId = isRegister ? "registerUsername" : "loginUsername";
+      const passwordId = isRegister ? "registerPassword" : "loginPassword";
+      const username = $(usernameId).value.trim();
+      const normalizedUsername = username.toLowerCase();
+      const password = $(passwordId).value;
+      const usernameLabel = isRegister ? "请设置用户名" : "请输入用户名";
+      const passwordLabel = isRegister ? "请设置密码" : "请输入密码";
+      const usernameRule = /^[a-z0-9_@.\-]{3,40}$/;
+      let firstInvalidId = "";
+
+      clearAuthErrors(mode);
+      if (!username) {
+        setFieldError(usernameId, usernameLabel);
+        if (!firstInvalidId) firstInvalidId = usernameId;
+      } else if (username.length < 3 || username.length > 40) {
+        setFieldError(usernameId, "用户名需为 3 到 40 位");
+        if (!firstInvalidId) firstInvalidId = usernameId;
+      } else if (!usernameRule.test(normalizedUsername)) {
+        setFieldError(usernameId, "用户名只能包含字母、数字、下划线、@、. 或 -");
+        if (!firstInvalidId) firstInvalidId = usernameId;
+      }
+
+      if (!password.trim()) {
+        setFieldError(passwordId, passwordLabel);
+        if (!firstInvalidId) firstInvalidId = passwordId;
+      } else if (password.length < 6 || password.length > 120) {
+        setFieldError(passwordId, "密码需为 6 到 120 位");
+        if (!firstInvalidId) firstInvalidId = passwordId;
+      }
+
+      if (firstInvalidId) {
+        $(firstInvalidId).focus();
+        showToast($(`${firstInvalidId}Error`).textContent || "请检查输入内容");
+        return null;
+      }
+      return { username: normalizedUsername, password };
     }
 
     function safeJson(value, fallback) {
@@ -968,6 +1091,8 @@
       $("registerTab").classList.toggle("active", !loginMode);
       $("loginTab").setAttribute("aria-selected", String(loginMode));
       $("registerTab").setAttribute("aria-selected", String(!loginMode));
+      clearAuthErrors("login");
+      clearAuthErrors("register");
       window.setTimeout(() => {
         const target = loginMode ? $("loginUsername") : $("registerUsername");
         target.focus();
@@ -1007,31 +1132,45 @@
     }
 
     async function login() {
-      const user = await api("/api/auth/login", {
-        method: "POST",
-        body: JSON.stringify({
-          username: $("loginUsername").value,
-          password: $("loginPassword").value
-        })
-      });
-      state.authToken = user.accessToken;
-      localStorage.setItem("aiJobAuthToken", state.authToken);
-      await bootApp(user);
-      showToast("登录成功");
+      const values = authValues("login");
+      if (!values) return;
+      const button = $("loginBtn");
+      button.disabled = true;
+      button.textContent = "登录中";
+      try {
+        const user = await api("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify(values)
+        });
+        state.authToken = user.accessToken;
+        localStorage.setItem("aiJobAuthToken", state.authToken);
+        await bootApp(user);
+        showToast("登录成功");
+      } finally {
+        button.disabled = false;
+        button.textContent = "登录";
+      }
     }
 
     async function register() {
-      const user = await api("/api/auth/register", {
-        method: "POST",
-        body: JSON.stringify({
-          username: $("registerUsername").value,
-          password: $("registerPassword").value
-        })
-      });
-      state.authToken = user.accessToken;
-      localStorage.setItem("aiJobAuthToken", state.authToken);
-      await bootApp(user);
-      showToast("注册成功");
+      const values = authValues("register");
+      if (!values) return;
+      const button = $("registerBtn");
+      button.disabled = true;
+      button.textContent = "注册中";
+      try {
+        const user = await api("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify(values)
+        });
+        state.authToken = user.accessToken;
+        localStorage.setItem("aiJobAuthToken", state.authToken);
+        await bootApp(user);
+        showToast("注册成功");
+      } finally {
+        button.disabled = false;
+        button.textContent = "注册并登录";
+      }
     }
 
     async function logout() {
@@ -1419,11 +1558,17 @@
     $("loginBtn").addEventListener("click", () => login().catch((error) => showToast(error.message)));
     $("registerBtn").addEventListener("click", () => register().catch((error) => showToast(error.message)));
     $("logoutBtn").addEventListener("click", () => logout().catch((error) => showToast(error.message)));
-    $("loginPassword").addEventListener("keydown", (event) => {
-      if (event.key === "Enter") login().catch((error) => showToast(error.message));
+    ["loginUsername", "loginPassword"].forEach((id) => {
+      $(id).addEventListener("input", () => setFieldError(id, ""));
+      $(id).addEventListener("keydown", (event) => {
+        if (event.key === "Enter") login().catch((error) => showToast(error.message));
+      });
     });
-    $("registerPassword").addEventListener("keydown", (event) => {
-      if (event.key === "Enter") register().catch((error) => showToast(error.message));
+    ["registerUsername", "registerPassword"].forEach((id) => {
+      $(id).addEventListener("input", () => setFieldError(id, ""));
+      $(id).addEventListener("keydown", (event) => {
+        if (event.key === "Enter") register().catch((error) => showToast(error.message));
+      });
     });
 
     init().catch((error) => showToast(error.message));
