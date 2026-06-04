@@ -1,9 +1,15 @@
-from fastapi import FastAPI
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import analyses, auth, jobs, recommendations, resumes
 from app.core.config import settings
 from app.db.init import init_db
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+APP_PAGES = {"dashboard.html", "resumes.html", "recommendations.html", "analyses.html"}
 
 
 def create_app() -> FastAPI:
@@ -13,6 +19,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs.router, prefix="/api/jobs", tags=["jobs"])
     app.include_router(recommendations.router, prefix="/api", tags=["recommendations"])
     app.include_router(analyses.router, prefix="/api/analyses", tags=["analyses"])
+    app.mount("/assets", StaticFiles(directory=STATIC_DIR), name="assets")
 
     @app.on_event("startup")
     def on_startup() -> None:
@@ -20,7 +27,7 @@ def create_app() -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def root() -> FileResponse:
-        return FileResponse("app/static/index.html")
+        return FileResponse(STATIC_DIR / "index.html")
 
     @app.get("/actuator/health")
     def health() -> dict[str, str]:
@@ -39,6 +46,12 @@ def create_app() -> FastAPI:
             ],
             "framework": "LangGraph" if _langgraph_available() else "Sequential fallback",
         }
+
+    @app.get("/{page_name}", include_in_schema=False)
+    def app_page(page_name: str) -> FileResponse:
+        if page_name not in APP_PAGES:
+            raise HTTPException(status_code=404, detail="page not found")
+        return FileResponse(STATIC_DIR / page_name)
 
     return app
 
