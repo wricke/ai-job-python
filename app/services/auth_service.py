@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.user import UserAccount
 from app.schemas.auth import AuthRequest, AuthResponse
-from app.services.sample_data_service import ensure_user_samples
 from app.utils.time import now
 
 
@@ -30,7 +29,6 @@ class AuthService:
         self.db.add(user)
         self.db.commit()
         self.db.refresh(user)
-        ensure_user_samples(self.db, user)
         return self._response(user)
 
     def login(self, request: AuthRequest) -> AuthResponse:

@@ -433,39 +433,151 @@
 
     .auth-view {
       min-height: calc(100vh - 64px);
-      padding: 48px 20px;
+      padding: 54px 20px;
       display: grid;
       place-items: start center;
+      background:
+        linear-gradient(180deg, #eef5f3 0, rgba(238, 245, 243, 0) 260px),
+        var(--bg);
     }
 
     .auth-panel {
-      width: min(760px, 100%);
+      width: min(960px, 100%);
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 8px;
       overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(280px, 0.95fr) minmax(360px, 1fr);
+      box-shadow: 0 18px 48px rgba(24, 35, 50, .10);
     }
 
-    .auth-grid {
+    .auth-intro {
+      padding: 28px;
+      display: grid;
+      align-content: space-between;
+      gap: 24px;
+      background: #eef5f3;
+      border-right: 1px solid var(--line);
+    }
+
+    .auth-brand {
+      display: grid;
+      gap: 14px;
+    }
+
+    .auth-kicker {
+      width: max-content;
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 9px;
+      border-radius: 6px;
+      background: #dbece8;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .auth-brand h2 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.18;
+      letter-spacing: 0;
+    }
+
+    .auth-copy {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    .auth-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .auth-stat {
+      min-height: 72px;
+      padding: 12px;
+      border: 1px solid #d2e1de;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .58);
+      display: grid;
+      align-content: center;
+      gap: 5px;
+    }
+
+    .auth-stat strong {
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    .auth-stat span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .auth-form-panel {
+      padding: 28px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .auth-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0;
+      min-height: 40px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f5f7f9;
+    }
+
+    .auth-tab {
+      min-height: 32px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .auth-tab.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 5px rgba(15, 23, 42, .10);
     }
 
     .auth-box {
-      padding: 18px;
       display: grid;
-      gap: 12px;
-    }
-
-    .auth-box + .auth-box {
-      border-left: 1px solid var(--line);
+      gap: 13px;
     }
 
     .auth-title {
       margin: 0;
-      font-size: 16px;
+      font-size: 18px;
       letter-spacing: 0;
+    }
+
+    .auth-box button.primary,
+    .auth-box button.blue {
+      min-height: 40px;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .auth-note {
+      min-height: 38px;
+      padding: 9px 10px;
+      border: 1px solid #dbe4ec;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
     }
 
     .toast {
@@ -515,13 +627,17 @@
         grid-template-columns: 1fr;
       }
 
-      .auth-grid {
+      .auth-panel {
         grid-template-columns: 1fr;
       }
 
-      .auth-box + .auth-box {
-        border-left: 0;
-        border-top: 1px solid var(--line);
+      .auth-intro {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .auth-stats {
+        grid-template-columns: 1fr;
       }
     }
   </style>
@@ -540,21 +656,43 @@
 
   <div id="authView" class="auth-view">
     <section class="auth-panel">
-      <div class="section-head">
-        <h2>登录后使用职途雷达</h2>
+      <div class="auth-intro">
+        <div class="auth-brand">
+          <span class="auth-kicker">AI Job Agent</span>
+          <h2>职途雷达</h2>
+          <p class="auth-copy">把简历、岗位和面试准备放进一个清爽的求职分析工作台。</p>
+        </div>
+        <div class="auth-stats" aria-label="系统状态">
+          <div class="auth-stat">
+            <strong>5</strong>
+            <span>Agent 阶段</span>
+          </div>
+          <div class="auth-stat">
+            <strong>JWT</strong>
+            <span>用户鉴权</span>
+          </div>
+          <div class="auth-stat">
+            <strong>API</strong>
+            <span>真实后端</span>
+          </div>
+        </div>
       </div>
-      <div class="auth-grid">
-        <div class="auth-box">
+      <div class="auth-form-panel">
+        <div class="auth-tabs" role="tablist" aria-label="账号入口">
+          <button id="loginTab" class="auth-tab active" type="button" role="tab" aria-selected="true">登录</button>
+          <button id="registerTab" class="auth-tab" type="button" role="tab" aria-selected="false">注册</button>
+        </div>
+        <div id="loginBox" class="auth-box">
           <h3 class="auth-title">登录</h3>
           <label>用户名
-            <input id="loginUsername" autocomplete="username" value="demo">
+            <input id="loginUsername" autocomplete="username" placeholder="请输入用户名">
           </label>
           <label>密码
-            <input id="loginPassword" type="password" autocomplete="current-password" value="demo123">
+            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="请输入密码">
           </label>
           <button id="loginBtn" class="primary" type="button">登录</button>
         </div>
-        <div class="auth-box">
+        <div id="registerBox" class="auth-box hidden">
           <h3 class="auth-title">注册</h3>
           <label>用户名
             <input id="registerUsername" autocomplete="username" placeholder="3 到 40 位">
@@ -790,9 +928,24 @@
       return "";
     }
 
+    function setAuthMode(mode) {
+      const loginMode = mode === "login";
+      $("loginBox").classList.toggle("hidden", !loginMode);
+      $("registerBox").classList.toggle("hidden", loginMode);
+      $("loginTab").classList.toggle("active", loginMode);
+      $("registerTab").classList.toggle("active", !loginMode);
+      $("loginTab").setAttribute("aria-selected", String(loginMode));
+      $("registerTab").setAttribute("aria-selected", String(!loginMode));
+      window.setTimeout(() => {
+        const target = loginMode ? $("loginUsername") : $("registerUsername");
+        target.focus();
+      }, 0);
+    }
+
     function showAuth() {
       state.authToken = null;
       localStorage.removeItem("aiJobAuthToken");
+      setAuthMode("login");
       $("authView").classList.remove("hidden");
       $("appView").classList.add("hidden");
       $("userText").classList.add("hidden");
@@ -936,37 +1089,6 @@
         ? job.source === source
         : String(job.source || "").startsWith("AI 推荐"));
       renderJobOptions(state.jobs, preferredJobId);
-    }
-
-    function renderDefaultRecommendationsFromJobs() {
-      if (!state.jobs.length) {
-        renderRecommendationPlaceholder();
-        return;
-      }
-      const scoreByIndex = [91, 84, 78];
-      const levelByIndex = ["高", "中高", "中"];
-      renderRecommendations({
-        summary: "已加载系统默认岗位样例，可以直接选择岗位启动 Agent 分析。",
-        searchKeywords: ["Python 后端 实习", "FastAPI 实习", "AI 应用开发 实习"],
-        overallGaps: ["补充项目量化结果", "准备接口鉴权、数据库、缓存和 Agent 工作流追问"],
-        recommendations: state.jobs.map((job, index) => ({
-          jobId: job.id,
-          roleTitle: job.title,
-          fitScore: scoreByIndex[index] || 76,
-          fitLevel: levelByIndex[index] || "中",
-          reasons: ["系统默认样例岗位，可用于演示完整分析流程"],
-          matchedSkills: index === 1
-            ? ["AI Agent", "LangGraph", "DeepSeek"]
-            : ["Python", "FastAPI", "SQLAlchemy", "MySQL", "JWT"],
-          missingSkills: index === 1
-            ? ["RAG", "向量数据库", "模型评测"]
-            : ["接口压测", "线上排障", "事务一致性"],
-          searchKeywords: index === 1
-            ? ["AI 应用开发 实习", "Agent 开发"]
-            : ["Python 后端 实习", "FastAPI 实习"],
-          preparationTips: ["准备项目背景、技术方案、结果指标和异常兜底设计"]
-        }))
-      });
     }
 
     async function loadHistory() {
@@ -1253,12 +1375,16 @@
       await loadResumes();
       fillCurrentResume();
       await loadJobs();
-      renderDefaultRecommendationsFromJobs();
+      renderRecommendationPlaceholder(state.resumes.length
+        ? "选择一份简历后，可以生成真实岗位推荐。"
+        : "请先上传一份简历，然后生成岗位推荐。");
       if (state.analyses.length) {
         renderReport(state.analyses[0]);
       }
     }
 
+    $("loginTab").addEventListener("click", () => setAuthMode("login"));
+    $("registerTab").addEventListener("click", () => setAuthMode("register"));
     $("loginBtn").addEventListener("click", () => login().catch((error) => showToast(error.message)));
     $("registerBtn").addEventListener("click", () => register().catch((error) => showToast(error.message)));
     $("logoutBtn").addEventListener("click", () => logout().catch((error) => showToast(error.message)));

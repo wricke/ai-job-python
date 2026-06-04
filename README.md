@@ -47,11 +47,22 @@ uvicorn app.main:app --reload --port 8000
 http://localhost:8000/docs
 ```
 
-默认体验账号：
+## Render 部署
+
+Render Web Service 配置：
 
 ```text
-用户名：demo
-密码：demo123
+Build Command: pip install -r requirements.txt
+Start Command: uvicorn app.main:app --host 0.0.0.0 --port $PORT
 ```
 
-首次启动会自动创建 demo 账号，并写入一份样例简历、三条样例推荐岗位和一条已完成的 Agent 分析报告。新用户注册后也会自动生成同样的入门样例，方便直接查看完整流程。
+建议配置环境变量：
+
+```text
+JWT_SECRET_KEY=一串足够长的随机密钥
+DATABASE_URL=mysql+pymysql://用户名:密码@主机:端口/数据库名?charset=utf8mb4
+REDIS_URL=redis://用户名:密码@主机:端口/0
+DEEPSEEK_API_KEY=你的 DeepSeek API Key
+```
+
+部署后访问 Render 分配的域名即可打开前端页面，页面会连接同一个 FastAPI 服务提供的真实后端接口。
